@@ -1,0 +1,96 @@
+diff --git a/dist/opentype.js b/dist/opentype.js
+index 4dc6dea3bc470c5932364e0162bca66d614c8045..c9b8e3c2d9b22953424a688298713dc57249a762 100644
+--- a/dist/opentype.js
++++ b/dist/opentype.js
+@@ -2323,11 +2323,17 @@ var opentype = (() => {
+     for (let h = 0; h < count; h++) {
+       const header = headers[h];
+       header.privatePoints = [];
++      // A packed private point count of 0 is valid and means "all points"
++      // (including the 4 phantom points); it is not the same as "no private
++      // point list, use the shared points". Preserve the flag before
++      // header.flags is deleted so the two cases stay distinguishable.
++      // Upstream fix: https://github.com/opentypejs/opentype.js/pull/872
++      header.hasPrivatePoints = !!header.flags.privatePointNumbers;
+       this.relativeOffset = serializedDataOffset;
+       if (flavor === "cvar" && !header.peakTuple) {
+         console.warn("An embedded peak tuple is required in TupleVariationHeaders for the cvar table.");
+       }
+-      if (header.flags.privatePointNumbers) {
++      if (header.hasPrivatePoints) {
+         header.privatePoints = this.parsePackedPointNumbers();
+       }
+       delete header.flags;
+@@ -2339,7 +2345,11 @@ var opentype = (() => {
+         const parseDeltas = () => {
+           let pointsCount = 0;
+           if (flavor === "gvar") {
+-            pointsCount = header.privatePoints.length || sharedPoints.length;
++            // An empty private list with the flag set means "all points", so
++            // the count must not fall back to sharedPoints in that case.
++            pointsCount = header.hasPrivatePoints
++              ? header.privatePoints.length
++              : sharedPoints.length;
+             if (!pointsCount) {
+               const glyph = glyphs.get(glyphIndex);
+               glyph.path;
+@@ -11366,7 +11376,10 @@ var opentype = (() => {
+         if (factor === 0) {
+           continue;
+         }
+-        const tuplePoints = header.privatePoints.length ? header.privatePoints : sharedPoints;
++        // Key off the private-points flag, not the list length: a packed count
++        // of 0 means "all points" and must stay an empty list (the branch below
++        // applies deltas to every point), instead of falling back to sharedPoints.
++        const tuplePoints = header.hasPrivatePoints ? header.privatePoints : sharedPoints;
+         if (flavor === "gvar" && args.glyph && args.glyph.isComposite) {
+           this.transformComponents(args.glyph, transformedPoints, coords, tuplePoints, header, factor);
+         } else if (tuplePoints.length === 0) {
+diff --git a/dist/opentype.mjs b/dist/opentype.mjs
+index 53ed20eccb08a16519bbd40a866e0bdc3fa9f2d6..f26a0a605be6b4556d94aa0b2d9880f70a5ee34d 100644
+--- a/dist/opentype.mjs
++++ b/dist/opentype.mjs
+@@ -2291,11 +2291,17 @@ Parser.prototype.parseTupleVariationStore = function(tableOffset, axisCount, fla
+   for (let h = 0; h < count; h++) {
+     const header = headers[h];
+     header.privatePoints = [];
++    // A packed private point count of 0 is valid and means "all points"
++    // (including the 4 phantom points); it is not the same as "no private
++    // point list, use the shared points". Preserve the flag before
++    // header.flags is deleted so the two cases stay distinguishable.
++    // Upstream fix: https://github.com/opentypejs/opentype.js/pull/872
++    header.hasPrivatePoints = !!header.flags.privatePointNumbers;
+     this.relativeOffset = serializedDataOffset;
+     if (flavor === "cvar" && !header.peakTuple) {
+       console.warn("An embedded peak tuple is required in TupleVariationHeaders for the cvar table.");
+     }
+-    if (header.flags.privatePointNumbers) {
++    if (header.hasPrivatePoints) {
+       header.privatePoints = this.parsePackedPointNumbers();
+     }
+     delete header.flags;
+@@ -2307,7 +2313,11 @@ Parser.prototype.parseTupleVariationStore = function(tableOffset, axisCount, fla
+       const parseDeltas = () => {
+         let pointsCount = 0;
+         if (flavor === "gvar") {
+-          pointsCount = header.privatePoints.length || sharedPoints.length;
++          // An empty private list with the flag set means "all points", so the
++          // count must not fall back to sharedPoints in that case.
++          pointsCount = header.hasPrivatePoints
++            ? header.privatePoints.length
++            : sharedPoints.length;
+           if (!pointsCount) {
+             const glyph = glyphs.get(glyphIndex);
+             glyph.path;
+@@ -11334,7 +11344,10 @@ var VariationProcessor = class {
+       if (factor === 0) {
+         continue;
+       }
+-      const tuplePoints = header.privatePoints.length ? header.privatePoints : sharedPoints;
++      // Key off the private-points flag, not the list length: a packed count of
++      // 0 means "all points" and must stay an empty list (the branch below
++      // applies deltas to every point), instead of falling back to sharedPoints.
++      const tuplePoints = header.hasPrivatePoints ? header.privatePoints : sharedPoints;
+       if (flavor === "gvar" && args.glyph && args.glyph.isComposite) {
+         this.transformComponents(args.glyph, transformedPoints, coords, tuplePoints, header, factor);
+       } else if (tuplePoints.length === 0) {

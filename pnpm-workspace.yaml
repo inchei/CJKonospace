@@ -1,0 +1,7 @@
+# opentype.js 2.0.0 treats a gvar private point list with a packed count of 0
+# ("all points") as "use the shared points", so some variable-font glyphs pick
+# up the wrong deltas and distort at heavier weights. The patch preserves the
+# private-points flag and keys the point/count choice off it.
+# Upstream: https://github.com/opentypejs/opentype.js/pull/872
+patchedDependencies:
+  opentype.js@2.0.0: patches/opentype.js@2.0.0.patch

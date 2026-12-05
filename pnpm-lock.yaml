@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  opentype.js@2.0.0: 218953b5d3d8586099acf4ca1309491bfcf62b868930b56138c05eebedfa6197
+
 importers:
 
   .:
@@ -34,7 +37,7 @@ importers:
         version: 1.47.0(react@19.3.0)
       opentype.js:
         specifier: ^2.0.0
-        version: 2.0.0
+        version: 2.0.0(patch_hash=218953b5d3d8586099acf4ca1309491bfcf62b868930b56138c05eebedfa6197)
       react:
         specifier: ^19.3.0
         version: 19.3.0
@@ -3260,7 +3263,7 @@ snapshots:
 
   normalize-path@3.0.0: {}
 
-  opentype.js@2.0.0: {}
+  opentype.js@2.0.0(patch_hash=218953b5d3d8586099acf4ca1309491bfcf62b868930b56138c05eebedfa6197): {}
 
   optionator@0.9.4:
     dependencies:
